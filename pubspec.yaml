@@ -30,6 +30,11 @@ dependencies:
   archive: ^4.0.2
   image: ^4.5.4
 
+dependency_overrides:
+  # file_picker 8 pins win32 ^5.5.1, share_plus 13 needs win32 ^6;
+  # win32 is Windows-only, Android/iOS unaffected.
+  win32: ^6.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
