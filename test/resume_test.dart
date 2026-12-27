@@ -65,12 +65,13 @@ void main() {
   });
 
   test('placeholder monetization is honest, never faked', () {
-    // No RevenueCat project / AdMob record yet: keys empty, ads off in
-    // normal builds, test units only behind ADS_TEST.
+    // RevenueCat project deleted: keys empty until recreated. AdMob
+    // records are real (run 52113139461); test units only behind ADS_TEST.
     expect(BillingConfig.androidKey, isEmpty);
     expect(BillingConfig.iosKey, isEmpty);
-    expect(AdConfig.isConfigured, AdConfig.testMode);
-    expect(AdConfig.isReal(AdConfig.androidAppId), isFalse);
+    expect(AdConfig.isConfigured, isTrue);
+    expect(AdConfig.isReal(AdConfig.androidAppId), isTrue);
+    expect(AdConfig.isReal(AdConfig.iosNativeUnitId), isTrue);
   });
 
   test('contact by market and identity', () {

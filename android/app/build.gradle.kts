@@ -17,8 +17,7 @@ if (keystorePropertiesFile.exists()) {
 // AdConfig.isConfigured is false, so the SDK is never initialised and the app
 // runs with ads off. Set it in android/gradle.properties once the record
 // exists; a build never falls back to Google's test publisher.
-// PLACEHOLDER state: this app has no AdMob record yet. Normal builds carry
-// an empty id (ads off, SDK never initialised). Only the emulator-proof
+// Real AdMob app id is in android/gradle.properties. Only the emulator-proof
 // build passes -PadsTest=true, which injects Google's TEST app id so the
 // five formats can be proven; a store build must never use it.
 val adsTest: Boolean = (project.findProperty("adsTest") as String?) == "true"

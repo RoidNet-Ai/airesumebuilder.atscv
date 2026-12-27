@@ -45,20 +45,21 @@ Everything is offline and on-device; no account, no server.
 
 ## Placeholder state (honest, not faked)
 
-No AdMob record and no RevenueCat project exist for this app yet (the
-old RevenueCat project was deleted). Therefore:
+AdMob records DO exist (verified live 2026-12-27, admob_lookup run
+52113139461): 'airesumebuilder.atscv' Android + iOS, 5 units each,
+approval ACTION_REQUIRED until store linking after publication; real
+ids are wired in code/gradle/xcconfig. No RevenueCat project exists yet
+(the old one was deleted). Therefore:
 
-- Normal builds: ads OFF (empty AdMob id, SDK never initialised),
-  purchases OFF (empty RevenueCat keys, paywall says so plainly and
-  shows planned prices as not buyable). Free tier fully works.
+- Normal builds: ads ON with real ids (may not fill until store
+  linking), purchases OFF (empty RevenueCat keys, paywall says so
+  plainly and shows planned prices as not buyable). Free tier works.
 - Emulator-proof build only: `ADS_TEST=1` / `--dart-define=ADS_TEST=true`
   / `-PadsTest=true` switches to Google's official TEST ad units so all
   five formats are proven on the exact release build. Never ship that
   build to a store.
-- To switch on: create AdMob Android+iOS records (5 units each) and the
-  RevenueCat project + products, then fill `lib/core/ads/ad_config.dart`,
-  `android/gradle.properties` (`ADMOB_APP_ID_ANDROID`),
-  `ios/Flutter/AdMob.xcconfig`, and `lib/core/billing/billing.dart`.
+- To switch purchases on: create the RevenueCat project + products and
+  store products, then fill `lib/core/billing/billing.dart` keys.
   `monetization_check.yml` re-checks existence read-only via CI secrets.
 
 ## CI

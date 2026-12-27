@@ -2,19 +2,18 @@ import 'package:flutter/foundation.dart';
 
 /// AdMob identifiers for this app.
 ///
-/// PLACEHOLDER STATE (2026-12-27): this app has no AdMob record yet, so
-/// there are no real app/unit ids. Normal builds therefore run with ads
-/// OFF (empty manifest id, SDK never initialised) and never fake an id.
+/// Real records exist (verified live 2026-12-27, admob_lookup run
+/// 52113139461): 'airesumebuilder.atscv' Android + iOS, 5 units each,
+/// approval ACTION_REQUIRED until store linking after publication.
 ///
 /// The emulator-proof build passes `--dart-define=ADS_TEST=true` (and
 /// `-PadsTest=true` for the manifest), which switches every placement to
 /// Google's official TEST units so all five formats can be proven on the
 /// exact release build. A store build must never ship with ADS_TEST.
 ///
-/// When the owner creates the AdMob records (Android + iOS, 5 units each),
-/// paste the real ids below, set ADMOB_APP_ID_ANDROID in
-/// android/gradle.properties and ADMOB_APP_ID in ios/Flutter/AdMob.xcconfig,
-/// and [isConfigured] turns true on its own.
+/// Store linking after publication is a console step; until then the
+/// records stay ACTION_REQUIRED and may not fill, which is why the proof
+/// build uses test units.
 ///
 /// Placements: banner above the compact bottom bar (collapses unfilled),
 /// interstitial after a completed PDF export (capped), app-open on warm
@@ -30,19 +29,19 @@ class AdConfig {
   /// True only in the emulator-proof build.
   static const bool testMode = bool.fromEnvironment('ADS_TEST');
 
-  // Real ids: none yet. Fill these in when the AdMob records exist.
-  static const String androidAppId = '';
-  static const String iosAppId = '';
-  static const String androidBannerUnitId = '';
-  static const String iosBannerUnitId = '';
-  static const String androidRewardedUnitId = '';
-  static const String iosRewardedUnitId = '';
-  static const String androidInterstitialUnitId = '';
-  static const String iosInterstitialUnitId = '';
-  static const String androidAppOpenUnitId = '';
-  static const String iosAppOpenUnitId = '';
-  static const String androidNativeUnitId = '';
-  static const String iosNativeUnitId = '';
+  // Real ids for this app's own AdMob records (run 52113139461).
+  static const String androidAppId = 'ca-app-pub-1953373847953177~3274666991';
+  static const String iosAppId = 'ca-app-pub-1953373847953177~6009598435';
+  static const String androidBannerUnitId = 'ca-app-pub-1953373847953177/3021270141';
+  static const String iosBannerUnitId = 'ca-app-pub-1953373847953177/4249794201';
+  static const String androidRewardedUnitId = 'ca-app-pub-1953373847953177/7367709269';
+  static const String iosRewardedUnitId = 'ca-app-pub-1953373847953177/3690506520';
+  static const String androidInterstitialUnitId = 'ca-app-pub-1953373847953177/2740314523';
+  static const String iosInterstitialUnitId = 'ca-app-pub-1953373847953177/2896299603';
+  static const String androidAppOpenUnitId = 'ca-app-pub-1953373847953177/3948795270';
+  static const String iosAppOpenUnitId = 'ca-app-pub-1953373847953177/8276669127';
+  static const String androidNativeUnitId = 'ca-app-pub-1953373847953177/6798319892';
+  static const String iosNativeUnitId = 'ca-app-pub-1953373847953177/9589750799';
 
   // Google's official test units (proof build only).
   static const String _testAndroidBanner =
