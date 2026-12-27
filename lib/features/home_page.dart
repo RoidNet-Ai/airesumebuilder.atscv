@@ -227,6 +227,10 @@ class _ResumeCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        textStyle: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w800)),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) =>
@@ -240,6 +244,10 @@ class _ResumeCard extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        textStyle: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w800)),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
                           builder: (_) => WizardPage(resume: resume)),
@@ -252,7 +260,10 @@ class _ResumeCard extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red),
+                        foregroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        textStyle: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w800)),
                     onPressed: () async {
                       final yes = await showDialog<bool>(
                         context: context,
