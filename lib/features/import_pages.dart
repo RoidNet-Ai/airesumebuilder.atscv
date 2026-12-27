@@ -18,14 +18,13 @@ import 'wizard_page.dart';
 /// Pick a CV file and extract its text on-device. Returns null when
 /// the user cancels or no text could be read (UI shows importNone).
 Future<({String name, String text})?> pickCvText() async {
-  final result = await FilePicker.platform.pickFiles(
+  final file = await FilePicker.pickFile(
     type: FileType.custom,
     allowedExtensions: ['pdf', 'docx', 'txt'],
-    withData: true,
   );
-  final file = result?.files.singleOrNull;
-  if (file == null || file.bytes == null) return null;
-  final text = extractCvText(file.bytes!, file.name);
+  if (file == null) return null;
+  final bytes = await file.readAsBytes();
+  final text = extractCvText(bytes, file.name);
   return (name: file.name, text: text);
 }
 
