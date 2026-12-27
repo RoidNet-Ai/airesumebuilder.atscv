@@ -1,0 +1,41 @@
+name: Monetization check (read-only)
+# Checks whether AdMob records / a RevenueCat project already exist for
+# this app, via org CI secrets only. Prints names/ids found, never secret
+# values. Read-only: creates nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        required: true
+        default: airesumebuilder.atscv
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: AdMob lookup by display name
+        env:
+          ADMOB_CLIENT_ID: ${{ secrets.ADMOB_CLIENT_ID }}
+          ADMOB_CLIENT_SECRET: ${{ secrets.ADMOB_CLIENT_SECRET }}
+          ADMOB_REFRESH_TOKEN: ${{ secrets.ADMOB_REFRESH_TOKEN }}
+        run: |
+          if [ -z "$ADMOB_CLIENT_ID" ]; then echo "ADMOB secrets not visible to this repo"; exit 0; fi
+          python3 tools/store/admob_lookup.py "${{ inputs.name }}" || true
+          python3 tools/store/admob_lookup.py "airesumebuilder" || true
+          python3 tools/store/admob_lookup.py "Resume" || true
+      - name: RevenueCat projects (resume match)
+        env:
+          REVENUECAT_DEV_KEY: ${{ secrets.REVENUECAT_DEV_KEY }}
+        run: |
+          if [ -z "$REVENUECAT_DEV_KEY" ]; then echo "REVENUECAT_DEV_KEY not visible to this repo"; exit 0; fi
+          python3 tools/revenuecat/rc_check.py
+      - name: Secret presence (names only)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for n in KEYSTORE_BASE64 TELEGRAM_SESSION ASC_KEY_P8; do
+            if [ -n "${!n:-}" ]; then echo "$n present"; else echo "$n MISSING"; fi
+          done

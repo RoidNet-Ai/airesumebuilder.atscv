@@ -1,0 +1,22 @@
+AI Resume Builder: ATS CV helps job seekers write a clean, ATS-friendly
+resume by answering one simple question per page (name, job title, job
+type, contact, summary, experience, education, skills, languages,
+template, ATS checklist, preview, PDF export). Audience: job seekers,
+especially first-time resume writers, in English and Arabic.
+
+Access: no account or login. All data stays on the device; the app works
+fully offline. Smart summary/skill suggestions are built-in offline
+templates per job category that the user taps and edits; no external AI
+service is called and no user text leaves the device.
+
+Free tier: 1 saved resume, Clean template, smart suggestions, basic ATS
+checklist, PDF export. Paid (Pro, via RevenueCat): unlimited resumes,
+Modern/Bold/Elegant templates, deep ATS fixes, no ads. Products:
+pro_weekly, pro_monthly, pro_yearly, pro_lifetime, plus discount-page
+pro_yearly_discount and pro_lifetime_discount; every plan unlocks the
+same Pro features and differs only in duration/price. One rewarded video
+can unlock one premium template once for free users.
+
+External services: RevenueCat (purchases), Google AdMob (non-personalised
+ads for free users only; no ATT prompt, no tracking). No other backend.
+Regional differences: none; English/Arabic UI switchable in settings.
