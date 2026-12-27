@@ -29,7 +29,7 @@ DAILY_LIMIT = "60"
 # Per-device burst guard: max requests per minute.
 BURST_LIMIT_PER_MINUTE = "10"
 # Workers AI model. Remove or change to use another Workers AI text model.
-WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 # OpenRouter PRIMARY model (:free; account topped up $10 => 1,000 free
 # requests/day, 20/min). Used when the OPENROUTER_API_KEY secret is set;
 # Workers AI is the fallback on 429/timeout/failure. Per-device

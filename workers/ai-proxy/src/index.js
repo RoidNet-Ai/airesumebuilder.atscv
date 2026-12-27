@@ -17,7 +17,7 @@ const MAX_STRUCTURE_CHARS = 10000;
 const MAX_META_CHARS = 120; // jobTitle / category / tone
 const MAX_DEVICE_ID_CHARS = 128;
 
-const DEFAULT_WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const DEFAULT_WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const DEFAULT_OPENROUTER_MODEL = "openrouter/free";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_TIMEOUT_MS = 30000;
