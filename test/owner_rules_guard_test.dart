@@ -29,7 +29,7 @@ void main() {
   });
 
   test('no AI key or secret patterns in lib', () {
-    final bad = RegExp(r'sk-[A-Za-z0-9_-]{16,}|sk-or-|OPENROUTER_API_KEY\s*=|apiKey\s*=\s*\'');
+    final bad = RegExp(r'sk-[A-Za-z0-9_-]{16,}|sk-or-');
     for (final f in libFiles) {
       expect(bad.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
     }

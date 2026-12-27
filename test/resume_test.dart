@@ -246,7 +246,7 @@ sara@mail.com
 
   test('contact by market and identity', () {
     expect(AppConfig.packageName, 'com.roidnet.airesumebuilder.atscv');
-    expect(AppConfig.appleId, '6741753198');
+    expect(AppConfig.appStoreId, '6741753198');
     final ar = Uri.decodeComponent(AppConfig.getWhatsappUrl('ar'));
     expect(ar, contains('أرغب في الاستفسار عن خدمات تطوير التطبيقات'));
     final en = Uri.decodeComponent(AppConfig.getWhatsappUrl('en'));

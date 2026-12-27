@@ -95,7 +95,7 @@ String _pdfText(Uint8List bytes) {
     final chunk = bytes.sublist(dataStart, dataEnd);
     String? decoded;
     try {
-      decoded = latin1.decode(ZLibDecoder().convert(chunk));
+      decoded = latin1.decode(zlib.decode(chunk));
     } catch (_) {
       try {
         decoded = latin1.decode(chunk);

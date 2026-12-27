@@ -418,49 +418,34 @@ Future<Uint8List> buildResumePdf(Resume r, {required String lang}) async {
     ];
     // Partition splits both columns across pages cleanly; sidebar
     // background is painted per page behind its column.
+    pw.Widget sidebarColumn() => pw.Partition(
+          width: 178,
+          child: pw.Container(
+            color: sidebarColor,
+            padding: const pw.EdgeInsets.fromLTRB(18, 36, 16, 36),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: sidebarChildren,
+            ),
+          ),
+        );
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.zero,
         textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         build: (context) => [
+          if (tpl.layout == TemplateLayout.sidebarStart) sidebarColumn(),
           pw.Partition(
-            children: [
-              if (tpl.layout == TemplateLayout.sidebarStart)
-                pw.PartitionColumn(
-                  width: 178,
-                  child: pw.Container(
-                    color: sidebarColor,
-                    padding: pw.EdgeInsets.fromLTRB(18, 36, 16, 36),
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: sidebarChildren,
-                    ),
-                  ),
-                ),
-              pw.PartitionColumn(
-                child: pw.Padding(
-                  padding: const pw.EdgeInsets.fromLTRB(22, 28, 36, 36),
-                  child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: mainSections(sidebarMode: true),
-                  ),
-                ),
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.fromLTRB(22, 28, 36, 36),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: mainSections(sidebarMode: true),
               ),
-              if (tpl.layout == TemplateLayout.sidebarEnd)
-                pw.PartitionColumn(
-                  width: 178,
-                  child: pw.Container(
-                    color: sidebarColor,
-                    padding: pw.EdgeInsets.fromLTRB(16, 36, 18, 36),
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: sidebarChildren,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
+          if (tpl.layout == TemplateLayout.sidebarEnd) sidebarColumn(),
         ],
       ),
     );
