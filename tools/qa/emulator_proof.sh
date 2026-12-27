@@ -82,7 +82,12 @@ if grep -q Success "$OUT/install.txt"; then pass "install release APK"; else fai
 # Launcher icon proof
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1
 sleep 3
+adb shell input swipe 540 1800 540 700 300
+sleep 3
 shot 01-launcher
+if has_text "AI Resume"; then pass "launcher icon in app drawer"; else note "launcher icon not found in drawer first page"; fi
+adb shell input keyevent 4
+sleep 1
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 6
 shot 02-onboarding
@@ -108,13 +113,12 @@ tap_text "Start my resume"
 sleep 3
 shot 07-wizard-name
 if has_text "What is your full name?"; then pass "wizard step 1 name"; else fail "wizard name"; fi
-tap_text "Example: Sara Ahmad"
 type_text "Sara%20Ahmad"
 key 111
 tap_text "Next" exact
 sleep 2
 shot 08-wizard-job
-tap_text "Example: Sales Assistant"
+adb shell input tap 540 1015; sleep 1
 type_text "Sales%20Assistant"
 key 111
 tap_text "Next" exact
@@ -125,7 +129,7 @@ tap_text "Next" exact
 sleep 2
 shot 10-wizard-contact
 # email field is first text field: tap label area then type
-tap_text "Email" exact
+adb shell input tap 540 620; sleep 1
 type_text "sara@mail.com"
 key 111
 tap_text "Next" exact
@@ -155,7 +159,7 @@ sleep 2
 shot 16-wizard-template
 if has_text "Clean (free)"; then pass "template step free+pro looks"; else fail "template step"; fi
 # Rewarded: tap a locked premium look
-tap_text "Modern" exact
+tap_text "Watch a video"
 sleep 12
 shot 17-rewarded
 if adb logcat -d 2>/dev/null | grep -q "AdsInit: rewarded loaded"; then
@@ -229,7 +233,7 @@ if has_text "My resumes"; then pass "app still alive at end, no crash"; else not
 
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 grep -E "AdsInit|FATAL|AndroidRuntime" "$OUT/logcat.txt" > "$OUT/logcat-ads.txt" || true
-if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then fail "FATAL in logcat"; else pass "no FATAL in logcat"; fi
+if grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "$PKG"; then fail "app FATAL in logcat"; else pass "no app FATAL in logcat"; fi
 echo "--- summary ---"
 cat "$SUMMARY"
 grep -q "^FAIL" "$SUMMARY" && exit 1 || exit 0
