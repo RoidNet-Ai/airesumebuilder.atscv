@@ -13,8 +13,9 @@ class AppConfig {
       'https://roidnet.com/?utm_source=$packageSuffix';
   static String get playStoreUrl =>
       'https://play.google.com/store/apps/details?id=$packageName&utm_source=$packageSuffix';
+  static const String appStoreId = '6741753198';
   static String get appStoreUrl =>
-      'https://apps.apple.com/app/id0000000000?utm_source=$packageSuffix';
+      'https://apps.apple.com/app/id$appStoreId?utm_source=$packageSuffix';
   static String get privacyPolicyUrl =>
       'https://roidnet.com/links/app-privacy.html?utm_source=$packageSuffix';
   static String get termsOfUseUrl =>
@@ -44,4 +45,22 @@ class AppConfig {
 
   /// Free tier: 1 saved resume. Pro: unlimited.
   static const int freeResumeLimit = 1;
+
+  /// AI proxy base URL (Cloudflare Worker, workers/ai-proxy). No AI
+  /// key in the app. Empty = AI off, ready-text bank still works.
+  /// A build can override with --dart-define=AI_PROXY_URL=https://...
+  static const String _aiProxyDefine = String.fromEnvironment('AI_PROXY_URL');
+  static const String _aiProxyDefault =
+      'https://airesumebuilder-ai-proxy.mohamad-wafaee.workers.dev';
+  static String get aiProxyUrl =>
+      _aiProxyDefine.isNotEmpty ? _aiProxyDefine : _aiProxyDefault;
+
+  /// AI writing limits (owner decision 2026-12-27): a free user gets
+  /// ONE AI use. After that, one rewarded video = +1 AI use. Pro
+  /// gets a generous daily cap. The Worker also enforces its own
+  /// per-device daily limit server-side to protect the shared
+  /// OpenRouter free quota (1,000 requests/day on the account).
+  static const int aiFreeUses = 1;
+  static const int aiRewardedBonus = 1;
+  static const int aiProDailyLimit = 50;
 }

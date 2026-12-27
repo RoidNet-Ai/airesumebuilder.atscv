@@ -1,0 +1,10 @@
+Screenshot plan (store images go to Omar personal on owner upload order):
+1. Home 3 big choices (create / upload / check) - simplest flow proof.
+2. Wizard one question, huge text, ready sentences.
+3. Template picker grid, live thumbnails, ATS-safe vs Design labels.
+4. ATS score + simple fixes + job-ad matched/missing keywords.
+5. Import review: found fields from old CV file.
+6. AI before/after (messy words -> polished bullets).
+7. Preview in a design template with photo + Share PDF.
+8. Arabic RTL home/wizard (Almarai, Latin digits).
+No price/free/discount wording in images. Phone + iPad sets.

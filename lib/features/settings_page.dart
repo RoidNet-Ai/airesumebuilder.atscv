@@ -126,7 +126,7 @@ class SettingsPage extends ConsumerWidget {
           child: ListTile(
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.asset('assets/icon/icon.png', width: 44, height: 44),
+              child: Image.asset('assets/icons/icon.jpg', width: 44, height: 44),
             ),
             title: Text(
               isAr ? AppConfig.appNameAr : AppConfig.appNameEn,

@@ -17,6 +17,9 @@ class AppState {
     this.paywallSeen = false,
     this.resumes = const [],
     this.rewardedTemplateUnlocks = const {},
+    this.aiUsesToday = 0,
+    this.aiUsesTotal = 0,
+    this.aiBonusTotal = 0,
   });
 
   final String lang;
@@ -27,8 +30,14 @@ class AppState {
   final bool paywallSeen;
   final List<Resume> resumes;
 
-  /// Resume id -> template name unlocked by one rewarded video.
+  /// Resume id -> template id unlocked by one rewarded video.
   final Map<String, String> rewardedTemplateUnlocks;
+
+  /// AI uses today (Pro daily cap), total uses + rewarded bonus
+  /// uses (free: 1 free use, then +1 per rewarded video).
+  final int aiUsesToday;
+  final int aiUsesTotal;
+  final int aiBonusTotal;
 
   bool get isAr => lang == 'ar';
 
@@ -38,6 +47,9 @@ class AppState {
     bool? paywallSeen,
     List<Resume>? resumes,
     Map<String, String>? rewardedTemplateUnlocks,
+    int? aiUsesToday,
+    int? aiUsesTotal,
+    int? aiBonusTotal,
   }) =>
       AppState(
         lang: lang ?? this.lang,
@@ -46,6 +58,9 @@ class AppState {
         resumes: resumes ?? this.resumes,
         rewardedTemplateUnlocks:
             rewardedTemplateUnlocks ?? this.rewardedTemplateUnlocks,
+        aiUsesToday: aiUsesToday ?? this.aiUsesToday,
+        aiUsesTotal: aiUsesTotal ?? this.aiUsesTotal,
+        aiBonusTotal: aiBonusTotal ?? this.aiBonusTotal,
       );
 }
 
@@ -55,6 +70,10 @@ class AppStateNotifier extends Notifier<AppState> {
   static const _paywallSeenKey = 'paywall_seen';
   static const _resumesKey = 'resumes_v1';
   static const _unlocksKey = 'rewarded_template_unlocks';
+  static const _aiDayKey = 'ai_day';
+  static const _aiUsesKey = 'ai_uses';
+  static const _aiBonusKey = 'ai_bonus_total';
+  static const _aiTotalKey = 'ai_uses_total';
 
   @override
   AppState build() {
@@ -80,12 +99,17 @@ class AppStateNotifier extends Notifier<AppState> {
     } catch (_) {
       unlocks = {};
     }
+    final today = _today();
+    final sameDay = prefs.getString(_aiDayKey) == today;
     return AppState(
       lang: prefs.getString(_langKey) ?? 'en',
       onboarded: prefs.getBool(_onboardedKey) ?? false,
       paywallSeen: prefs.getBool(_paywallSeenKey) ?? false,
       resumes: resumes,
       rewardedTemplateUnlocks: unlocks,
+      aiUsesToday: sameDay ? (prefs.getInt(_aiUsesKey) ?? 0) : 0,
+      aiUsesTotal: prefs.getInt(_aiTotalKey) ?? 0,
+      aiBonusTotal: prefs.getInt(_aiBonusKey) ?? 0,
     );
   }
 
@@ -142,16 +166,57 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   /// One rewarded video unlocks one premium template for one resume.
-  void unlockTemplate(String resumeId, ResumeTemplate template) {
-    final unlocks = {...state.rewardedTemplateUnlocks, resumeId: template.name};
+  void unlockTemplate(String resumeId, ResumeTemplateDef template) {
+    final unlocks = {...state.rewardedTemplateUnlocks, resumeId: template.id};
     _prefs.setString(_unlocksKey, jsonEncode(unlocks));
     state = state.copyWith(rewardedTemplateUnlocks: unlocks);
   }
 
-  bool templateUnlocked(String resumeId, ResumeTemplate template,
+  bool templateUnlocked(String resumeId, ResumeTemplateDef template,
       {required bool pro}) {
-    if (template.isFree || pro) return true;
-    return state.rewardedTemplateUnlocks[resumeId] == template.name;
+    if (template.free || pro) return true;
+    return state.rewardedTemplateUnlocks[resumeId] == template.id;
+  }
+
+  static String _today() {
+    final n = DateTime.now();
+    return '${n.year}-${n.month}-${n.day}';
+  }
+
+  void _rollAiDay() {
+    if (_prefs.getString(_aiDayKey) != _today()) {
+      _prefs.setString(_aiDayKey, _today());
+      _prefs.setInt(_aiUsesKey, 0);
+      state = state.copyWith(aiUsesToday: 0);
+    }
+  }
+
+  /// Free: 1 use total, +1 per rewarded video. Pro: daily cap.
+  bool aiAllowed({required bool pro}) {
+    _rollAiDay();
+    if (pro) return state.aiUsesToday < AppConfig.aiProDailyLimit;
+    return state.aiUsesTotal <
+        AppConfig.aiFreeUses + state.aiBonusTotal;
+  }
+
+  int aiUsesLeft({required bool pro}) {
+    if (pro) return AppConfig.aiProDailyLimit - state.aiUsesToday;
+    return AppConfig.aiFreeUses + state.aiBonusTotal - state.aiUsesTotal;
+  }
+
+  void recordAiUse() {
+    _rollAiDay();
+    final uses = state.aiUsesToday + 1;
+    final total = state.aiUsesTotal + 1;
+    _prefs.setInt(_aiUsesKey, uses);
+    _prefs.setInt(_aiTotalKey, total);
+    state = state.copyWith(aiUsesToday: uses, aiUsesTotal: total);
+  }
+
+  void grantAiBonus() {
+    final bonus = state.aiBonusTotal + AppConfig.aiRewardedBonus;
+    _prefs.setInt(_aiBonusKey, bonus);
+    state = state.copyWith(aiBonusTotal: bonus);
   }
 }
 

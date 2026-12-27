@@ -28,6 +28,21 @@ void main() {
     }
   });
 
+  test('no AI key or secret patterns in lib', () {
+    final bad = RegExp(r'sk-[A-Za-z0-9_-]{16,}|sk-or-|OPENROUTER_API_KEY\s*=|apiKey\s*=\s*\'');
+    for (final f in libFiles) {
+      expect(bad.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+    }
+  });
+
+  test('no placeholder text in lib', () {
+    for (final f in libFiles) {
+      final text = f.readAsStringSync().toLowerCase();
+      expect(text.contains('lorem ipsum'), isFalse, reason: f.path);
+      expect(text.contains('todo: implement'), isFalse, reason: f.path);
+    }
+  });
+
   test('whatsapp number is never a Text widget', () {
     for (final f in libFiles) {
       final text = f.readAsStringSync();

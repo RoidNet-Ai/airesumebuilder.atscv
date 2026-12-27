@@ -7,6 +7,8 @@ import '../core/config/app_config.dart';
 import '../core/l10n/strings.dart';
 import '../core/model/resume.dart';
 import '../core/state/app_state.dart';
+import 'career_pages.dart';
+import 'import_pages.dart';
 import 'paywall_page.dart';
 import 'ui.dart';
 import 'wizard_page.dart';
@@ -57,7 +59,7 @@ class HomePage extends ConsumerWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.asset('assets/icon/icon.png',
+                      child: Image.asset('assets/icons/icon.jpg',
                           width: 64, height: 64),
                     ),
                     const SizedBox(width: 14),
@@ -99,12 +101,30 @@ class HomePage extends ConsumerWidget {
                 const SizedBox(height: 18),
                 BigButton(
                   key: const Key('start-resume'),
-                  label: state.resumes.isEmpty
-                      ? context.tr('start')
-                      : context.tr('newResume'),
+                  label: context.tr('homeCreate'),
                   icon: Icons.add_circle,
                   color: Brand.orange,
                   onPressed: () => _newResume(context, ref),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  key: const Key('home-upload'),
+                  label: context.tr('homeUpload'),
+                  icon: Icons.upload_file,
+                  color: Brand.teal,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ImportPage()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  key: const Key('home-check'),
+                  label: context.tr('homeCheck'),
+                  icon: Icons.fact_check,
+                  color: Brand.violet,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CheckPage()),
+                  ),
                 ),
               ],
             ),
@@ -139,6 +159,53 @@ class HomePage extends ConsumerWidget {
                   if (i == 0 && !pro) const NativeAdCard(),
                 ],
               ],
+              const SizedBox(height: 24),
+              Text(context.tr('careerTools'),
+                  style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 14),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.record_voice_over,
+                      color: Brand.teal, size: 36),
+                  title: Text(context.tr('interviewTitle'),
+                      style: const TextStyle(
+                          fontSize: 19, fontWeight: FontWeight.w800)),
+                  subtitle: Text(context.tr('interviewBody')),
+                  trailing: const Icon(Icons.arrow_forward),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            const CareerToolPage(kind: 'interview')),
+                  ),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  leading:
+                      const Icon(Icons.mail, color: Brand.orange, size: 36),
+                  title: Text(context.tr('outreachTitle'),
+                      style: const TextStyle(
+                          fontSize: 19, fontWeight: FontWeight.w800)),
+                  subtitle: Text(context.tr('outreachBody')),
+                  trailing: const Icon(Icons.arrow_forward),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            const CareerToolPage(kind: 'outreach')),
+                  ),
+                ),
+              ),
+              Card(
+                color: const Color(0xFFE6F2F0),
+                child: ListTile(
+                  leading: const Icon(Icons.lock,
+                      color: Brand.teal, size: 32),
+                  title: Text(context.tr('privacyTitle'),
+                      style: const TextStyle(
+                          fontSize: 19, fontWeight: FontWeight.w800)),
+                  subtitle: Text(context.tr('privacyBody')),
+                ),
+              ),
               if (!pro && state.resumes.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Card(
@@ -188,7 +255,7 @@ class _ResumeCard extends ConsumerWidget {
               children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: Brand.templateAccent(resume.template),
+                  backgroundColor: resume.template.accent,
                   child: const Icon(Icons.description,
                       color: Colors.white, size: 30),
                 ),
@@ -369,7 +436,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       const SizedBox(height: 28),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(28),
-                        child: Image.asset('assets/icon/icon.png',
+                        child: Image.asset('assets/icons/icon.jpg',
                             width: 130, height: 130),
                       ),
                       const SizedBox(height: 26),

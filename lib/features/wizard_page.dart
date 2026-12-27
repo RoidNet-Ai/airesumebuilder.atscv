@@ -1,12 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/ads/fullscreen_ads.dart';
 import '../core/ads/rewarded_ad.dart';
+import '../core/ai/ai_service.dart';
 import '../core/billing/billing.dart';
 import '../core/l10n/strings.dart';
 import '../core/model/resume.dart';
@@ -17,7 +21,7 @@ import 'paywall_page.dart';
 import 'ui.dart';
 
 /// The heart of the app: one simple question per page, huge bold text,
-/// one big Next button. Every answer saves right away.
+/// one big Next button. 14 steps. Every answer saves right away.
 class WizardPage extends ConsumerStatefulWidget {
   const WizardPage({super.key, required this.resume, this.startStep = 0});
 
@@ -38,21 +42,32 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _city = TextEditingController();
+  final _linkedin = TextEditingController();
+  final _website = TextEditingController();
   final _summary = TextEditingController();
   final _skillInput = TextEditingController();
   final _langInput = TextEditingController();
+  final _certInput = TextEditingController();
+  final _achInput = TextEditingController();
+  final _cover = TextEditingController();
+  final _jobAd = TextEditingController();
+  KeywordMatch? _match;
+  bool _aiBusy = false;
 
   @override
   void initState() {
     super.initState();
     _r = widget.resume;
-    _step = widget.startStep;
+    _step = widget.startStep.clamp(0, wizardSteps - 1);
     _name.text = _r.name;
     _job.text = _r.jobTitle;
     _email.text = _r.email;
     _phone.text = _r.phone;
     _city.text = _r.city;
+    _linkedin.text = _r.linkedin;
+    _website.text = _r.website;
     _summary.text = _r.summary;
+    _cover.text = _r.coverLetter;
     if (_r.jobs.isEmpty) _r.jobs.add(JobEntry());
     if (_r.education.isEmpty) _r.education.add(EduEntry());
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -66,7 +81,8 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   void dispose() {
     _pageController.dispose();
     for (final c in [
-      _name, _job, _email, _phone, _city, _summary, _skillInput, _langInput,
+      _name, _job, _email, _phone, _city, _linkedin, _website, _summary,
+      _skillInput, _langInput, _certInput, _achInput, _cover, _jobAd,
     ]) {
       c.dispose();
     }
@@ -79,7 +95,10 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     _r.email = _email.text.trim();
     _r.phone = _phone.text.trim();
     _r.city = _city.text.trim();
+    _r.linkedin = _linkedin.text.trim();
+    _r.website = _website.text.trim();
     _r.summary = _summary.text.trim();
+    _r.coverLetter = _cover.text.trim();
   }
 
   void _save() {
@@ -114,6 +133,155 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       _save();
       Navigator.of(context).pop();
     }
+  }
+
+  String _contentLang(String uiLang) =>
+      _r.contentLang.isEmpty ? uiLang : _r.contentLang;
+
+  void _snack(String key) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.tr(key))));
+  }
+
+  /// One big simple AI button flow: messy words in, polished text out,
+  /// before/after, accept or keep mine. Free = 1 use total, then a
+  /// rewarded video = +1 use, Pro = 50/day. On any failure the user's
+  /// words stay untouched and the ready-text bank is the fallback.
+  Future<void> _improveWithAi({
+    required String task,
+    required String lang,
+    required String text,
+    required ValueChanged<String> onAccept,
+  }) async {
+    if (_aiBusy) return;
+    if (text.trim().length < 8) {
+      _snack('aiWriteFirst');
+      return;
+    }
+    final pro = ref.read(billingProvider).pro;
+    final notifier = ref.read(appStateProvider.notifier);
+    if (!notifier.aiAllowed(pro: pro)) {
+      if (pro) {
+        _snack('aiNoUses');
+        return;
+      }
+      final earned = await ref.read(rewardedAdRunnerProvider)();
+      if (!mounted) return;
+      if (earned) {
+        notifier.grantAiBonus();
+        _snack('rewardedDone');
+      } else {
+        _snack('aiNoUses');
+        if (mounted) showPaywall(context);
+        return;
+      }
+    }
+    setState(() => _aiBusy = true);
+    final service = AiService(ref.read(prefsProvider));
+    final result = await service.improve(
+      task: task,
+      lang: lang,
+      text: text,
+      jobTitle: _r.jobTitle,
+      category: _r.categoryId,
+    );
+    if (!mounted) return;
+    setState(() => _aiBusy = false);
+    if (!result.ok) {
+      _snack(result.error == 'not_configured' ? 'aiNotReady' : 'aiOffline');
+      return;
+    }
+    notifier.recordAiUse();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('improveAi')),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(ctx.tr('aiBefore'),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(text, style: const TextStyle(fontSize: 16, height: 1.45)),
+              const SizedBox(height: 16),
+              Text(ctx.tr('aiAfter'),
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Brand.violet)),
+              const SizedBox(height: 6),
+              Text(result.text!,
+                  style: const TextStyle(fontSize: 17, height: 1.5)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(ctx.tr('aiKeepMine')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(ctx.tr('aiAccept')),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true && mounted) {
+      setState(() => onAccept(result.text!));
+      _save();
+    }
+  }
+
+  Widget _aiButton({
+    required String task,
+    required String lang,
+    required String Function() text,
+    required ValueChanged<String> onAccept,
+  }) {
+    final pro = ref.watch(billingProvider).pro;
+    final state = ref.watch(appStateProvider);
+    final left = ref.read(appStateProvider.notifier).aiUsesLeft(pro: pro);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          key: Key('ai-$task'),
+          onPressed: _aiBusy
+              ? null
+              : () => _improveWithAi(
+                    task: task,
+                    lang: lang,
+                    text: text(),
+                    onAccept: onAccept,
+                  ),
+          style: FilledButton.styleFrom(backgroundColor: Brand.violet),
+          icon: _aiBusy
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 3),
+                )
+              : const Icon(Icons.auto_awesome, size: 26),
+          label: Text(_aiBusy ? context.tr('aiWorking') : context.tr('improveAi')),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          pro
+              ? context.tr('aiProCap')
+              : left > 0
+                  ? context.tr('aiFreeUse')
+                  : '${context.tr('aiNoUses')} ${context.tr('aiWatchAd')}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Color(0xFF5B6B78)),
+        ),
+        if (state.aiUsesTotal < 0) const SizedBox.shrink(),
+      ],
+    );
   }
 
   @override
@@ -169,14 +337,17 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                 ),
                 _categoryStep(lang),
                 _contactStep(),
-                _summaryStep(lang),
-                _experienceStep(lang),
+                _photoStep(),
+                _summaryStep(_contentLang(lang)),
+                _experienceStep(_contentLang(lang)),
                 _educationStep(),
-                _skillsStep(lang),
+                _skillsStep(_contentLang(lang)),
                 _languagesStep(),
-                _templateStep(lang),
+                _extrasStep(),
+                _coverStep(_contentLang(lang)),
+                _templateStep(_contentLang(lang)),
                 _atsStep(lang),
-                _previewStep(lang),
+                _previewStep(_contentLang(lang)),
               ],
             ),
           ),
@@ -325,6 +496,10 @@ class _WizardPageState extends ConsumerState<WizardPage> {
           field(context.tr('phone'), _phone, Icons.phone, TextInputType.phone),
           field(context.tr('city'), _city, Icons.location_city,
               TextInputType.text),
+          field(context.tr('linkedin'), _linkedin, Icons.link,
+              TextInputType.url),
+          field(context.tr('websiteLink'), _website, Icons.language,
+              TextInputType.url),
         ],
       ),
     );
@@ -338,6 +513,9 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(context.tr('summaryGuide'),
+              style: const TextStyle(fontSize: 16, color: Color(0xFF5B6B78))),
+          const SizedBox(height: 14),
           Row(
             children: [
               const Icon(Icons.auto_awesome, color: Brand.violet, size: 26),
@@ -387,22 +565,35 @@ class _WizardPageState extends ConsumerState<WizardPage> {
             decoration: InputDecoration(hintText: context.tr('summaryHint')),
             onChanged: (_) => _sync(),
           ),
+          const SizedBox(height: 14),
+          _aiButton(
+            task: 'summary',
+            lang: lang,
+            text: () => _summary.text,
+            onAccept: (v) {
+              _summary.text = v;
+              _sync();
+            },
+          ),
         ],
       ),
     );
   }
 
-  Widget _smallField(String label, String initial, ValueChanged<String> onChanged,
-      {TextInputType? type, int maxLines = 1}) {
+  Widget _smallField(String label, String initial,
+      ValueChanged<String> onChanged,
+      {TextInputType? type, int maxLines = 1, Key? key}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(label,
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           TextFormField(
-            key: ValueKey('$label-$initial'),
+            key: key ?? ValueKey('$label-$initial'),
             initialValue: initial,
             keyboardType: type,
             maxLines: maxLines,
@@ -422,6 +613,9 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(context.tr('bulletsGuide'),
+              style: const TextStyle(fontSize: 16, color: Color(0xFF5B6B78))),
+          const SizedBox(height: 14),
           for (var i = 0; i < _r.jobs.length; i++) ...[
             Card(
               child: Padding(
@@ -430,38 +624,73 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _smallField(context.tr('jobTitle'), _r.jobs[i].title,
-                        (v) => _r.jobs[i].title = v),
+                        (v) => _r.jobs[i].title = v,
+                        key: ValueKey('job-title-$i')),
                     _smallField(context.tr('company'), _r.jobs[i].company,
-                        (v) => _r.jobs[i].company = v),
+                        (v) => _r.jobs[i].company = v,
+                        key: ValueKey('job-company-$i')),
                     Row(
                       children: [
                         Expanded(
-                          child: _smallField(context.tr('fromYear'),
-                              _r.jobs[i].fromYear, (v) => _r.jobs[i].fromYear = v,
-                              type: TextInputType.number),
+                          child: _smallField(
+                              context.tr('fromYear'), _r.jobs[i].fromYear,
+                              (v) => _r.jobs[i].fromYear = v,
+                              type: TextInputType.number,
+                              key: ValueKey('job-from-$i')),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: _smallField(context.tr('toYear'),
-                              _r.jobs[i].toYear, (v) => _r.jobs[i].toYear = v),
+                          child: _smallField(
+                              context.tr('toYear'), _r.jobs[i].toYear,
+                              (v) => _r.jobs[i].toYear = v,
+                              key: ValueKey('job-to-$i')),
                         ),
                       ],
                     ),
-                    _smallField(context.tr('whatDidYouDo'), _r.jobs[i].details,
-                        (v) => _r.jobs[i].details = v, maxLines: 3),
+                    _smallField(
+                      context.tr('whatDidYouDo'),
+                      _r.jobs[i].effectiveBullets.join('\n'),
+                      (v) => _r.jobs[i].setBullets(v.split('\n')),
+                      maxLines: 5,
+                      key: ValueKey(
+                          'job-bullets-$i-${_r.jobs[i].effectiveBullets.length}-${_r.jobs[i].details.hashCode}'),
+                    ),
+                    _aiButton(
+                      task: 'bullets',
+                      lang: lang,
+                      text: () => _r.jobs[i].effectiveBullets.join('\n'),
+                      onAccept: (v) => _r.jobs[i].setBullets(
+                        v
+                            .split('\n')
+                            .map((e) =>
+                                e.replaceAll(RegExp(r'^[-•*\s]+'), '').trim())
+                            .where((e) => e.isNotEmpty)
+                            .toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(context.tr('smartIdeas'),
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
                         for (final b in cat.bullets(lang))
-                          ActionChip(
-                            avatar: const Icon(Icons.add, size: 18),
+                          FilterChip(
                             label: Text(b,
                                 style: const TextStyle(fontSize: 14)),
-                            onPressed: () => setState(() {
-                              final cur = _r.jobs[i].details.trim();
-                              _r.jobs[i].details =
-                                  cur.isEmpty ? b : '$cur $b';
+                            selected:
+                                _r.jobs[i].effectiveBullets.contains(b),
+                            selectedColor: const Color(0xFFE6F2F0),
+                            onSelected: (on) => setState(() {
+                              final cur = [..._r.jobs[i].effectiveBullets];
+                              if (on) {
+                                if (cur.length < 6) cur.add(b);
+                              } else {
+                                cur.remove(b);
+                              }
+                              _r.jobs[i].setBullets(cur);
                             }),
                           ),
                       ],
@@ -515,12 +744,15 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                 child: Column(
                   children: [
                     _smallField(context.tr('degree'), _r.education[i].degree,
-                        (v) => _r.education[i].degree = v),
+                        (v) => _r.education[i].degree = v,
+                        key: ValueKey('edu-degree-$i')),
                     _smallField(context.tr('school'), _r.education[i].school,
-                        (v) => _r.education[i].school = v),
+                        (v) => _r.education[i].school = v,
+                        key: ValueKey('edu-school-$i')),
                     _smallField(context.tr('gradYear'), _r.education[i].year,
                         (v) => _r.education[i].year = v,
-                        type: TextInputType.number),
+                        type: TextInputType.number,
+                        key: ValueKey('edu-year-$i')),
                     if (_r.education.length > 1)
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
@@ -531,7 +763,6 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                           label: Text(context.tr('delete'),
                               style: const TextStyle(
                                   color: Colors.red,
-                                  fontSize: 17,
                                   fontWeight: FontWeight.w800)),
                         ),
                       ),
@@ -561,6 +792,15 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('${_r.skills.length} / 12',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: _r.skills.length >= 8 && _r.skills.length <= 12
+                    ? const Color(0xFF12805C)
+                    : Brand.orange,
+              )),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -709,124 +949,452 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     });
   }
 
-  Widget _templateStep(String lang) {
-    final pro = ref.watch(billingProvider).pro;
-    final state = ref.watch(appStateProvider);
-    final notifier = ref.read(appStateProvider.notifier);
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 90,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return;
+      // Simple square crop (center) + resize, stored on-device only.
+      final side = decoded.width < decoded.height
+          ? decoded.width
+          : decoded.height;
+      final cropped = img.copyCrop(
+        decoded,
+        x: (decoded.width - side) ~/ 2,
+        y: (decoded.height - side) ~/ 2,
+        width: side,
+        height: side,
+      );
+      final small = img.copyResize(cropped, width: 512, height: 512);
+      setState(() {
+        _r.photoBase64 = base64Encode(img.encodeJpg(small, quality: 85));
+        _r.showPhoto = true;
+      });
+      _save();
+    } catch (_) {
+      if (mounted) _snack('aiOffline');
+    }
+  }
+
+  Widget _photoStep() {
+    final hasPhoto = _r.photoBase64.isNotEmpty;
     return _page(
-      title: context.tr('qTemplate'),
+      title: context.tr('qPhoto'),
+      body: context.tr('qPhotoBody'),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final t in ResumeTemplate.values)
+          Center(
+            child: hasPhoto
+                ? ClipOval(
+                    child: Image.memory(
+                      base64Decode(_r.photoBase64),
+                      width: 180,
+                      height: 180,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : CircleAvatar(
+                    radius: 90,
+                    backgroundColor: const Color(0xFFE6F2F0),
+                    child: Icon(Icons.person,
+                        size: 96, color: Brand.teal.withValues(alpha: 0.5)),
+                  ),
+          ),
+          const SizedBox(height: 22),
+          BigButton(
+            key: const Key('pick-photo'),
+            label: context.tr('pickGallery'),
+            icon: Icons.photo_library,
+            color: Brand.teal,
+            onPressed: () => _pickPhoto(ImageSource.gallery),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => _pickPhoto(ImageSource.camera),
+            icon: const Icon(Icons.camera_alt, size: 26),
+            label: Text(context.tr('takePhoto')),
+          ),
+          if (hasPhoto) ...[
+            const SizedBox(height: 12),
+            SwitchListTile(
+              title: Text(context.tr('showPhoto'),
+                  style: const TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.w700)),
+              value: _r.showPhoto,
+              onChanged: (v) => setState(() => _r.showPhoto = v),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() => _r.photoBase64 = ''),
+              icon: const Icon(Icons.delete, color: Colors.red),
+              label: Text(context.tr('removePhoto'),
+                  style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(context.tr('photoNote'),
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(fontSize: 15, color: Color(0xFF5B6B78))),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const Key('skip-photo'),
+            onPressed: _next,
+            child: Text(context.tr('skipPhoto'),
+                style: const TextStyle(fontSize: 18)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _extrasStep() {
+    Widget addRow(TextEditingController c, String hint, VoidCallback onAdd) {
+      return Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: c,
+              style: const TextStyle(fontSize: 18),
+              decoration: InputDecoration(hintText: hint),
+              onSubmitted: (_) => onAdd(),
+            ),
+          ),
+          const SizedBox(width: 10),
+          FilledButton(
+            onPressed: onAdd,
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 62)),
+            child: const Icon(Icons.add, size: 30),
+          ),
+        ],
+      );
+    }
+
+    return _page(
+      title: context.tr('qExtras'),
+      body: context.tr('qExtrasBody'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.tr('projects'),
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          for (var i = 0; i < _r.projects.length; i++)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _smallField(context.tr('projectTitle'),
+                        _r.projects[i].title, (v) => _r.projects[i].title = v,
+                        key: ValueKey('proj-title-$i')),
+                    _smallField(context.tr('projectDetails'),
+                        _r.projects[i].details,
+                        (v) => _r.projects[i].details = v,
+                        maxLines: 3, key: ValueKey('proj-details-$i')),
+                    _smallField(context.tr('projectLink'), _r.projects[i].link,
+                        (v) => _r.projects[i].link = v,
+                        key: ValueKey('proj-link-$i')),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: () =>
+                            setState(() => _r.projects.removeAt(i)),
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        label: Text(context.tr('delete'),
+                            style: const TextStyle(
+                                color: Colors.red,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _r.projects.add(ProjectEntry())),
+            icon: const Icon(Icons.add_circle, size: 26),
+            label: Text(context.tr('addProject')),
+          ),
+          const SizedBox(height: 24),
+          Text(context.tr('certifications'),
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          for (var i = 0; i < _r.certifications.length; i++)
+            ListTile(
+              title: Text(_r.certifications[i],
+                  style: const TextStyle(fontSize: 18)),
+              trailing: TextButton(
+                onPressed: () =>
+                    setState(() => _r.certifications.removeAt(i)),
+                child: Text(context.tr('delete')),
+              ),
+            ),
+          addRow(_certInput, context.tr('certHint'), () {
+            final v = _certInput.text.trim();
+            if (v.isEmpty) return;
+            setState(() {
+              _r.certifications.add(v);
+              _certInput.clear();
+            });
+          }),
+          const SizedBox(height: 24),
+          Text(context.tr('achievements'),
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          for (var i = 0; i < _r.achievements.length; i++)
+            ListTile(
+              title: Text(_r.achievements[i],
+                  style: const TextStyle(fontSize: 18)),
+              trailing: TextButton(
+                onPressed: () =>
+                    setState(() => _r.achievements.removeAt(i)),
+                child: Text(context.tr('delete')),
+              ),
+            ),
+          addRow(_achInput, context.tr('achHint'), () {
+            final v = _achInput.text.trim();
+            if (v.isEmpty) return;
+            setState(() {
+              _r.achievements.add(v);
+              _achInput.clear();
+            });
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _coverStep(String lang) {
+    return _page(
+      title: context.tr('qCover'),
+      body: context.tr('qCoverBody'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final key in ['coverReady1', 'coverReady2'])
             Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.only(bottom: 10),
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () async {
-                  if (notifier.templateUnlocked(_r.id, t, pro: pro)) {
-                    setState(() => _r.template = t);
-                    _save();
-                    return;
-                  }
-                  // Locked: rewarded video unlocks it once, or Pro.
-                  final earned =
-                      await ref.read(rewardedAdRunnerProvider)();
-                  if (!mounted) return;
-                  if (earned) {
-                    notifier.unlockTemplate(_r.id, t);
-                    setState(() => _r.template = t);
-                    _save();
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(context.tr('rewardedDone'))));
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(context.tr('rewardedFail'))));
-                    if (mounted) showPaywall(context);
-                  }
-                },
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => setState(() {
+                  _cover.text = Strings.of(lang, key);
+                  _sync();
+                }),
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: _r.template == t
-                          ? Brand.tealLight
-                          : const Color(0xFFD5DEDB),
-                      width: _r.template == t ? 2.8 : 1.5,
-                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFD5DEDB)),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 54,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                          border:
-                              Border.all(color: const Color(0xFFD5DEDB)),
-                        ),
-                        child: Column(
-                          children: [
-                            Container(
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: Brand.templateAccent(t),
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(8)),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            for (var i = 0; i < 3; i++)
-                              Container(
-                                margin: const EdgeInsets.fromLTRB(7, 0, 7, 5),
-                                height: 5,
-                                color: const Color(0xFFD5DEDB),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.tr(t.labelKey),
-                                style: const TextStyle(
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w800)),
-                            Text(
-                              t.isFree
-                                  ? context.tr('free')
-                                  : notifier.templateUnlocked(_r.id, t,
-                                          pro: pro)
-                                      ? context.tr('pro')
-                                      : '${context.tr('pro')} • ${context.tr('watchAdUnlock')}',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: t.isFree
-                                    ? Brand.tealLight
-                                    : Brand.orange,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_r.template == t)
-                        const Icon(Icons.check_circle,
-                            color: Brand.tealLight, size: 34)
-                      else if (!notifier.templateUnlocked(_r.id, t, pro: pro))
-                        const Icon(Icons.lock, color: Brand.orange, size: 30),
-                    ],
-                  ),
+                  child: Text(Strings.of(lang, key),
+                      style: const TextStyle(fontSize: 17, height: 1.45)),
                 ),
               ),
             ),
-          // Keep state referenced so unlocks rebuild this page.
-          if (state.rewardedTemplateUnlocks.isEmpty)
-            const SizedBox.shrink(),
+          TextField(
+            controller: _cover,
+            maxLines: 8,
+            style: const TextStyle(fontSize: 19, height: 1.5),
+            decoration: InputDecoration(hintText: context.tr('coverHint')),
+            onChanged: (_) => _sync(),
+          ),
+          const SizedBox(height: 14),
+          _aiButton(
+            task: 'cover',
+            lang: lang,
+            text: () => _cover.text,
+            onAccept: (v) {
+              _cover.text = v;
+              _sync();
+            },
+          ),
+          if (_cover.text.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () async {
+                _save();
+                final bytes = await buildCoverLetterPdf(_r, lang: lang);
+                final dir = await getTemporaryDirectory();
+                final file = File('${dir.path}/cover_letter.pdf');
+                await file.writeAsBytes(bytes, flush: true);
+                await SharePlus.instance.share(
+                  ShareParams(files: [XFile(file.path)]),
+                );
+              },
+              icon: const Icon(Icons.picture_as_pdf, size: 26),
+              label: Text(context.tr('shareCover')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _templateStep(String lang) {
+    _sync();
+    final pro = ref.watch(billingProvider).pro;
+    final notifier = ref.read(appStateProvider.notifier);
+    ref.watch(appStateProvider);
+    Widget group(String title, String body, List<ResumeTemplateDef> items) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          Text(body,
+              style: const TextStyle(fontSize: 15, color: Color(0xFF5B6B78))),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.62,
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, i) {
+              final tpl = items[i];
+              final unlocked =
+                  notifier.templateUnlocked(_r.id, tpl, pro: pro);
+              final selected = _r.templateId == tpl.id;
+              return InkWell(
+                key: Key('template-${tpl.id}'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () async {
+                  if (unlocked) {
+                    setState(() => _r.templateId = tpl.id);
+                    _save();
+                    return;
+                  }
+                  final earned =
+                      await ref.read(rewardedAdRunnerProvider)();
+                  if (!mounted) return;
+                  if (earned) {
+                    notifier.unlockTemplate(_r.id, tpl);
+                    setState(() => _r.templateId = tpl.id);
+                    _save();
+                    _snack('rewardedDone');
+                  } else {
+                    _snack('rewardedFail');
+                    if (mounted) showPaywall(context);
+                  }
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: selected
+                          ? Brand.tealLight
+                          : const Color(0xFFD5DEDB),
+                      width: selected ? 3 : 1.4,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: ResumePreview(
+                          resume: _r,
+                          lang: lang,
+                          compact: true,
+                          templateOverride: tpl,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tpl.name(lang),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          if (selected)
+                            const Icon(Icons.check_circle,
+                                color: Brand.tealLight, size: 24)
+                          else if (!unlocked)
+                            const Icon(Icons.lock,
+                                color: Brand.orange, size: 22),
+                        ],
+                      ),
+                      Text(
+                        tpl.free
+                            ? context.tr('free')
+                            : unlocked
+                                ? context.tr('pro')
+                                : '${context.tr('pro')} • ${context.tr('watchAdUnlock')}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: tpl.free ? Brand.tealLight : Brand.orange,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+        ],
+      );
+    }
+
+    return _page(
+      title: context.tr('qTemplate'),
+      body: context.tr('qTemplateBody'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Resume language, separate from UI language.
+          Wrap(
+            spacing: 10,
+            children: [
+              for (final (code, label) in [
+                ('en', 'English CV'),
+                ('ar', 'سيرة بالعربية'),
+              ])
+                ChoiceChip(
+                  label: Text(label,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w700)),
+                  selected: _contentLang(lang) == code,
+                  selectedColor: const Color(0xFFE6F2F0),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  onSelected: (_) => setState(() => _r.contentLang = code),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          group(
+            context.tr('atsSafe'),
+            context.tr('atsSafeBody'),
+            resumeTemplates.where((t) => t.atsSafe).toList(),
+          ),
+          group(
+            context.tr('designLook'),
+            context.tr('designBody'),
+            resumeTemplates.where((t) => !t.atsSafe).toList(),
+          ),
         ],
       ),
     );
@@ -845,36 +1413,43 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       title: context.tr('qAts'),
       body: context.tr('atsBody'),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 170,
-                height: 170,
-                child: CircularProgressIndicator(
-                  value: report.score / 100,
-                  strokeWidth: 16,
-                  backgroundColor: const Color(0xFFDDE8E4),
-                  color: color,
+          Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 170,
+                  height: 170,
+                  child: CircularProgressIndicator(
+                    value: report.score / 100,
+                    strokeWidth: 16,
+                    backgroundColor: const Color(0xFFDDE8E4),
+                    color: color,
+                  ),
                 ),
-              ),
-              Column(
-                children: [
-                  Text('${report.score}',
-                      style: TextStyle(
-                          fontSize: 54,
-                          fontWeight: FontWeight.w800,
-                          color: color,
-                          height: 1)),
-                  Text(context.tr('atsScore'),
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ],
+                Column(
+                  children: [
+                    Text('${report.score}',
+                        style: TextStyle(
+                            fontSize: 54,
+                            fontWeight: FontWeight.w800,
+                            color: color,
+                            height: 1)),
+                    Text(context.tr('atsScore'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
+          Text('${report.words} ${context.tr('wordsCount')}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Color(0xFF5B6B78))),
+          const SizedBox(height: 14),
           if (report.failed.isEmpty)
             Text(context.tr('atsGood'),
                 textAlign: TextAlign.center,
@@ -892,9 +1467,9 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                   size: 32,
                 ),
                 title: Text(
-                  context.tr(item.pass ? item.key : '${item.key}Fix'),
+                  context.tr(item.pass ? item.key : item.fixKey),
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700),
+                      fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 trailing: item.pass
                     ? null
@@ -907,8 +1482,71 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                       ),
               ),
             ),
-          if (!pro) ...[
+          const SizedBox(height: 20),
+          Text(context.tr('jobAdTitle'),
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 6),
+          Text(context.tr('jobAdBody'),
+              style: const TextStyle(fontSize: 16, color: Color(0xFF5B6B78))),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _jobAd,
+            maxLines: 5,
+            style: const TextStyle(fontSize: 17, height: 1.45),
+            decoration: InputDecoration(hintText: context.tr('jobAdHint')),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => setState(
+                () => _match = keywordMatch(_r, _jobAd.text)),
+            icon: const Icon(Icons.search, size: 26),
+            label: Text(context.tr('jobAdCheck')),
+          ),
+          if (_match != null) ...[
+            const SizedBox(height: 14),
+            Text('${_match!.percent}%',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 40, fontWeight: FontWeight.w800, color: color)),
+            const SizedBox(height: 8),
+            Text(context.tr('jobAdMatched'),
+                style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF12805C))),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final k in _match!.matched)
+                  Chip(
+                    label: Text(k),
+                    backgroundColor: const Color(0xFFE6F4EA),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
+            Text(context.tr('jobAdMissing'),
+                style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.red)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final k in _match!.missing)
+                  Chip(
+                    label: Text(k),
+                    backgroundColor: const Color(0xFFFDECEA),
+                  ),
+              ],
+            ),
+          ],
+          if (!pro) ...[
+            const SizedBox(height: 16),
             Card(
               color: const Color(0xFFF1EAFE),
               child: ListTile(
@@ -960,11 +1598,8 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                 ShareParams(files: [XFile(file.path)], text: _r.displayTitle),
               );
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.tr('exported'))));
-              // Natural break after a completed export; capped, Pro-free.
+              _snack('exported');
               FullscreenAds.maybeShowInterstitial();
-              // Value moment: a finished export. Never at launch.
               ReviewPrompt.maybeAskAfterValueMoment(
                 ref.read(prefsProvider),
                 finishedSessions: 1,

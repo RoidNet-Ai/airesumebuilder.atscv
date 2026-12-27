@@ -99,7 +99,9 @@ tap_text "Start now" exact
 sleep 4
 shot 05-home
 dump_ui 05-home
-if has_text "Start my resume"; then pass "home with big start button"; else fail "home start button"; fi
+if has_text "Create new resume"; then pass "home 3 choices: create"; else fail "home create choice"; fi
+if has_text "Upload old CV"; then pass "home 3 choices: upload"; else fail "home upload choice"; fi
+if has_text "Check my CV"; then pass "home 3 choices: check"; else fail "home check choice"; fi
 sleep 8
 shot 06-home-banner
 if adb logcat -d 2>/dev/null | grep -q "AdsInit: banner loaded"; then
@@ -109,7 +111,7 @@ else
   [ "${STRICT_ADS:-0}" = "1" ] && fail "banner strict"
 fi
 
-tap_text "Start my resume"
+tap_text "Create new resume"
 sleep 3
 shot 07-wizard-name
 if has_text "What is your full name?"; then pass "wizard step 1 name"; else fail "wizard name"; fi
@@ -124,7 +126,7 @@ key 111
 tap_text "Next" exact
 sleep 2
 shot 09-wizard-category
-tap_text "Sales & Shops"
+tap_text "Sales" exact
 tap_text "Next" exact
 sleep 2
 shot 10-wizard-contact
@@ -134,30 +136,42 @@ type_text "sara@mail.com"
 key 111
 tap_text "Next" exact
 sleep 2
-shot 11-wizard-summary
+shot 11-wizard-photo
+if has_text "Your photo"; then pass "photo step with skip"; else fail "photo step"; fi
+tap_text "Skip - no photo"
+sleep 2
+shot 11b-wizard-summary
 if has_text "Smart ideas for you"; then pass "smart summary suggestions"; else fail "smart suggestions"; fi
-tap_text "Friendly sales assistant"
+adb shell input swipe 540 1500 540 800 300; sleep 2; tap_text "Sales representative"
 tap_text "Next" exact
 sleep 2
 shot 12-wizard-experience
+if has_text "Improve with AI"; then pass "AI improve button on experience"; else note "AI button not visible (scroll)"; fi
 tap_text "Next" exact
 sleep 2
 shot 13-wizard-education
 tap_text "Next" exact
 sleep 2
 shot 14-wizard-skills
-tap_text "Customer service"
-tap_text "Teamwork"
-tap_text "Patience"
-tap_text "Communication"
-tap_text "Cash register"
+adb shell input swipe 540 1500 540 700 300; sleep 2
+tap_text "Customer needs analysis"
+tap_text "Closing deals"
+tap_text "Negotiation"
 tap_text "Next" exact
 sleep 2
 shot 15-wizard-languages
 tap_text "Next" exact
 sleep 2
+shot 15b-wizard-extras
+tap_text "Next" exact
+sleep 2
+shot 15c-wizard-cover
+if has_text "cover letter"; then pass "cover letter step"; else note "cover step text not matched"; fi
+tap_text "Next" exact
+sleep 2
 shot 16-wizard-template
-if has_text "Clean (free)"; then pass "template step free+pro looks"; else fail "template step"; fi
+if has_text "ATS-safe"; then pass "template picker 24 grouped ATS-safe/design"; else fail "template step"; fi
+if has_text "24 looks"; then pass "24 templates labelled"; else note "24 looks label not seen"; fi
 # Rewarded: tap a locked premium look
 tap_text "Watch a video"
 sleep 12
@@ -189,6 +203,9 @@ sleep 2
 shot 21-ats
 dump_ui 21-ats
 if has_text "ATS check"; then pass "ATS checklist + score"; else note "ATS step not reached, see screenshot"; fi
+adb shell input swipe 540 1600 540 600 300; sleep 2; shot 21b-ats-fixes
+if has_text "too short"; then pass "ATS too-short says add more"; else note "ATS too-short fix not visible (scroll/score)"; fi
+if has_text "Match a job ad"; then pass "job-ad keyword match present"; else note "job-ad match below fold"; fi
 tap_text "Next" exact
 sleep 2
 shot 22-preview

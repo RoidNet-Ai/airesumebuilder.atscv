@@ -119,6 +119,10 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo for your resume. It stays on your device.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo for your resume. It stays on your device.</string>
 	<key>CFBundleName</key>
 	<string>airesumebuilder.atscv</string>
 	<key>CFBundlePackageType</key>

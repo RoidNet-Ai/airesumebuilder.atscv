@@ -1,77 +1,108 @@
 # AI Resume Builder: ATS CV
 
-Package: `com.roidnet.airesumebuilder.atscv` — version 1.0.0+1
+Package/bundle: `com.roidnet.airesumebuilder.atscv` — version 1.1.0+2
+Apple ID: 6741753198. Real repo: `RoidNet-Projects/airesumebuilder.atscv`
+(private; the 2026-12-27 duplicate in RoidNet-Ai is archived).
 
-Complete overhaul (2026-12-27). No earlier repo was found; this is a new
-public repo built on the proven fleet template structure (signing, ads,
-RevenueCat, privacy, CI, emulator proof, Telegram route), with all app
-code written fresh.
+Original icon (navy, white CV sheet, red PDF badge) with the AI badge
+recolored yellow -> app orange #FF7A1A at the owner's request; nothing
+else changed. Used for Android adaptive+legacy, iOS all sizes, in-app.
 
-## Product: simpler than drinking water
+## Product: simplest flow in the category
 
-One simple question per page, huge bold text, English + Arabic, Latin
-digits everywhere:
+Home = 3 big choices: create new / upload old CV and improve it /
+check my CV (ATS). One question per page, huge bold text, EN+AR
+perfect RTL, Latin digits, no account.
 
-1. Your name
-2. Job you want
-3. Job type (10 categories)
-4. Contact (email, phone, city)
-5. Summary — smart ready sentences per job category, tap + edit
-6. Experience — with ready "what did you do" sentences
-7. Education
-8. Skills — tap chips + add your own
-9. Languages + level
-10. Look (4 templates)
-11. ATS score checklist with one-tap fixes back to the right step
-12. Live preview + PDF share/export
+Wizard (15 steps): name, job, category, contact (+LinkedIn/website),
+photo (optional, skip, on-device only, ATS-safe templates hide it),
+summary, experience (multiple jobs, 3-5 ready bullets each), education,
+skills (8-12 guidance), languages, extras (projects, certifications,
+achievements), cover letter, template, ATS check, preview + PDF.
 
-Saved resumes list with clear Open / Edit / Delete text buttons.
-Everything is offline and on-device; no account, no server.
+- 24 templates with live thumbnails of the user's own data, grouped
+  ATS-safe (8, single-column, photo hidden) vs Design (16: sidebar,
+  header band, centered, timeline, compact/spacious...). 6 free.
+  PDF matches the template, selectable text, RTL Arabic, 1-2 pages.
+- Ready-text library: 22 professions x (6 summaries + 12 bullets +
+  20 skills) x EN+AR. Bullets use [number] placeholders, never fake
+  metrics.
+- ATS check corrected: whole-resume word count; too short = ADD more
+  (never shorten), too long = shorten; 1 page early career, 2 pages
+  experienced; action verbs, real numbers, 8-12 skills, dates,
+  contact, summary quality, category keywords. Optional job-ad paste
+  shows matched/missing keywords honestly. Fix buttons jump to steps.
+- Import old CV: PDF (text-based) / DOCX / TXT extracted on-device,
+  simple rule parser (EN+AR) free, or smart AI structuring (counts as
+  the AI use). Review screen shows what was found; never silently
+  overwrites. Scanned/image CV OCR is NOT shipped (no fake OCR);
+  the app says so plainly.
+- Standalone ATS checker for uploaded CVs, same engine, then
+  "Improve it now" imports into the builder.
+- Career tools: interview practice + employer outreach, offline
+  ready-text bank EN+AR + AI improve, copy/share. Cover letter in
+  the wizard with PDF share.
+
+## AI writing
+
+Free user = exactly 1 AI use. Write messy words, tap one big
+"Improve with AI", before/after, accept or keep mine. Then rewarded
+video = +1 use; Pro = 50 uses/day. Same rules for summary, bullets,
+cover letter, interview, outreach, and smart CV import.
+
+No AI key in the app. Client calls the proxy in `workers/ai-proxy/`
+(Cloudflare Worker): OpenRouter :free models primary when the
+`OPENROUTER_API_KEY` Worker secret is set (owner topped up $10 =
+1,000 free requests/day, 20/min), Workers AI fallback, offline bank
+final fallback. Per-device daily limit 60 + burst 10/min protect the
+shared quota. No resume text/key/device id logging. Worker DEPLOYED
+2026-12-27 at https://airesumebuilder-ai-proxy.mohamad-wafaee.workers.dev
+(health ok, Workers AI fallback live). OpenRouter primary activates
+when the owner sets the secret below; until then Workers AI serves.
+
+Owner actions (never send keys in chat):
+1. Rotate/revoke the OLD embedded OpenRouter key (it sits in the old
+   repo history) in the OpenRouter dashboard.
+2. Generate a NEW OpenRouter key, set it only as the Worker secret
+   `OPENROUTER_API_KEY` (Cloudflare dashboard > Workers > ai-proxy >
+   Settings > Variables and Secrets, or `wrangler secret put
+   OPENROUTER_API_KEY` and paste at the prompt).
+3. (Done by Muse) Worker deployed via Cloudflare API and URL set as
+   the default `aiProxyUrl` in AppConfig.
 
 ## Monetization
 
-- Free forever: 1 resume, Clean template, all smart suggestions, basic
-  ATS checklist, PDF export.
-- Pro: unlimited resumes, all 4 templates, deep ATS fixes, no ads.
+- Free forever: 1 resume, 6 templates, full ready-text library, ATS
+  check + job-ad match, import (simple), checker, clean PDF, no
+  watermark, 1 AI use.
+- Pro: unlimited resumes, all 24 templates, 50 AI uses/day, no ads.
   Products (Play = Apple = RevenueCat ids): `pro_weekly` $3.99,
   `pro_monthly` $7.99, `pro_yearly` $34.99 (7-day trial),
-  `pro_lifetime` $49.99; discount page `pro_yearly_discount` $24.99,
+  `pro_lifetime` $49.99; discount `pro_yearly_discount` $24.99,
   `pro_lifetime_discount` $34.99. Paywall once after first value;
-  closing it shows the discount page; closing that goes back.
-- Ads (free users): banner above the compact bottom bar (collapses
-  unfilled), interstitial after a completed PDF export, app-open on warm
-  resume, native labelled "Ad" in the saved list, rewarded unlocks one
-  premium template once. Pro removes all. Non-personalised only, no ATT.
+  closing it shows the discount; closing that goes back.
+- Ads (free): banner above compact bottom bar (collapses unfilled),
+  interstitial after PDF export, app-open on warm resume, native
+  labelled "Ad" in list, rewarded (+1 AI use / template unlock).
+  Pro removes all. Non-personalised, no ATT.
+- Honest placeholder state: AdMob records exist (Android+iOS, 5 units
+  each, ACTION_REQUIRED until store linking); no RevenueCat project
+  yet, so purchases are OFF and the paywall says so. Emulator-proof
+  build only uses Google test units via ADS_TEST; never ship it.
 
-## Placeholder state (honest, not faked)
+## Privacy
 
-AdMob records DO exist (verified live 2026-12-27, admob_lookup run
-52113139461): 'airesumebuilder.atscv' Android + iOS, 5 units each,
-approval ACTION_REQUIRED until store linking after publication; real
-ids are wired in code/gradle/xcconfig. No RevenueCat project exists yet
-(the old one was deleted). Therefore:
-
-- Normal builds: ads ON with real ids (may not fill until store
-  linking), purchases OFF (empty RevenueCat keys, paywall says so
-  plainly and shows planned prices as not buyable). Free tier works.
-- Emulator-proof build only: `ADS_TEST=1` / `--dart-define=ADS_TEST=true`
-  / `-PadsTest=true` switches to Google's official TEST ad units so all
-  five formats are proven on the exact release build. Never ship that
-  build to a store.
-- To switch purchases on: create the RevenueCat project + products and
-  store products, then fill `lib/core/billing/billing.dart` keys.
-  `monetization_check.yml` re-checks existence read-only via CI secrets.
+Resumes, photo and files stay on-device. Only text the user taps
+"Improve with AI" on (or smart import) leaves the device, to our
+Worker and its AI provider, only to rewrite/structure it. No account,
+no sale of data. In-app wording on home + settings.
 
 ## CI
 
-- `ci.yml` — analyze + test + signed release APK (fail-closed signing).
-- `emulator_proof.yml` — signed release APK (test-ads proof build) on an
-  emulator: launcher icon, onboarding, wizard, ATS, preview, export,
-  paywall/discount, five ad formats, screenshots + summary artifact.
-- `android_release.yml` — release APK/AAB + GitHub Release + Telegram
-  send (caption `🚀 airesumebuilder.atscv v<version>`); old APKs are
-  cleaned with `telegram_organize.yml` in RoidNet-Ai/ykstytdeneme so
-  only the newest remains.
-- `monetization_check.yml` — read-only AdMob/RevenueCat existence check.
+- `ci.yml` — analyze + test + signed release APK (fail-closed).
+- `emulator_proof.yml` — signed release APK (ADS_TEST) on emulator:
+  launcher icon, 3-choice home, wizard incl. photo skip, templates,
+  ATS too-short, preview/PDF, paywall/discount, five ad formats.
+- `android_release.yml` — APK/AAB + GitHub Release + Telegram send.
 
 No store submission before the owner's APK test.

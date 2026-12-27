@@ -1,22 +1,32 @@
 AI Resume Builder: ATS CV helps job seekers write a clean, ATS-friendly
-resume by answering one simple question per page (name, job title, job
-type, contact, summary, experience, education, skills, languages,
-template, ATS checklist, preview, PDF export). Audience: job seekers,
-especially first-time resume writers, in English and Arabic.
+resume by answering one simple question per page. Home has 3 choices:
+create new resume, upload old CV and improve it, check my CV (ATS).
+Wizard: name, job, category, contact, optional photo, summary,
+experience, education, skills, languages, extras (projects,
+certifications, achievements), cover letter, 24 templates, ATS check
+with optional job-ad keyword match, preview, PDF export. Also
+interview practice and employer outreach tools. Audience: job
+seekers, especially first-time resume writers, English and Arabic.
 
-Access: no account or login. All data stays on the device; the app works
-fully offline. Smart summary/skill suggestions are built-in offline
-templates per job category that the user taps and edits; no external AI
-service is called and no user text leaves the device.
+Access: no account or login. Resumes, photo and imported files stay
+on the device. The app works fully offline with a built-in ready-text
+library (22 professions, EN+AR). Optional AI: only text the user
+explicitly taps "Improve with AI" on (or smart CV import) is sent to
+our proxy server to rewrite/structure it; before/after review, accept
+or keep. Free users get 1 AI use, then a rewarded video grants +1;
+Pro gets 50/day. If AI is unavailable the offline bank is used.
 
-Free tier: 1 saved resume, Clean template, smart suggestions, basic ATS
-checklist, PDF export. Paid (Pro, via RevenueCat): unlimited resumes,
-Modern/Bold/Elegant templates, deep ATS fixes, no ads. Products:
+Free tier: 1 saved resume, 6 templates, full ready-text library, ATS
+check + job-ad match, CV import (simple reading), ATS checker, clean
+PDF, 1 AI use. Paid (Pro, via RevenueCat when enabled): unlimited
+resumes, all 24 templates, 50 AI uses/day, no ads. Products:
 pro_weekly, pro_monthly, pro_yearly, pro_lifetime, plus discount-page
 pro_yearly_discount and pro_lifetime_discount; every plan unlocks the
-same Pro features and differs only in duration/price. One rewarded video
-can unlock one premium template once for free users.
+same Pro features and differs only in duration/price.
 
-External services: RevenueCat (purchases), Google AdMob (non-personalised
-ads for free users only; no ATT prompt, no tracking). No other backend.
-Regional differences: none; English/Arabic UI switchable in settings.
+External services: our AI proxy (Cloudflare Worker -> OpenRouter free
+models / Workers AI) only on explicit AI tap; RevenueCat (purchases);
+Google AdMob (non-personalised ads for free users only; no ATT, no
+tracking). Regional differences: none; English/Arabic UI and resume
+content language switchable. Photo can be hidden; ATS-safe templates
+hide it automatically.

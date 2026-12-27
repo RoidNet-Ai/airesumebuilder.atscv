@@ -1,0 +1,38 @@
+# AI Resume Builder — AI proxy Worker.
+# No secrets in this file. The optional OpenRouter fallback key is set as a
+# Worker secret, never committed:
+#   npx wrangler secret put OPENROUTER_API_KEY
+
+name = "airesumebuilder-ai-proxy"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Fallback provider: Workers AI. The binding name must stay "AI"
+# (the code calls env.AI.run(...)).
+[ai]
+binding = "AI"
+
+# Optional but recommended: KV namespace for per-device rate limiting
+# (daily cap + per-minute burst guard). Without it the Worker falls back
+# to the Cache API, which is best-effort and per-location.
+# Create it, then uncomment and paste the id it prints:
+#   npx wrangler kv namespace create RATE_KV
+# [[kv_namespaces]]
+# binding = "RATE_KV"
+# id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+# Per-device daily request cap (UTC day). Attempts that pass validation
+# count, even if the AI providers then fail.
+DAILY_LIMIT = "60"
+# Per-device burst guard: max requests per minute.
+BURST_LIMIT_PER_MINUTE = "10"
+# Workers AI model. Remove or change to use another Workers AI text model.
+WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# OpenRouter PRIMARY model (:free; account topped up $10 => 1,000 free
+# requests/day, 20/min). Used when the OPENROUTER_API_KEY secret is set;
+# Workers AI is the fallback on 429/timeout/failure. Per-device
+# DAILY_LIMIT=60 protects the shared 1,000/day quota (Pro cap is 50/day
+# in the app; free users get 1 use, then +1 per rewarded video).
+OPENROUTER_MODEL = "openrouter/free"
