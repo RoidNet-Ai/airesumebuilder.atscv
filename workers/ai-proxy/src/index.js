@@ -288,11 +288,16 @@ async function runWorkersAi(env, messages, maxTokens) {
     throw new Error("workers_ai_unavailable");
   }
   const model = env.WORKERS_AI_MODEL || DEFAULT_WORKERS_AI_MODEL;
-  const result = await env.AI.run(model, {
-    messages,
-    max_tokens: maxTokens,
-    temperature: 0.3,
-  });
+  const result = await Promise.race([
+    env.AI.run(model, {
+      messages,
+      max_tokens: maxTokens,
+      temperature: 0.3,
+    }),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("workers_ai_timeout")), 25000),
+    ),
+  ]);
   const text = extractWorkersAiText(result).trim();
   if (!text) throw new Error("workers_ai_empty");
   return text;

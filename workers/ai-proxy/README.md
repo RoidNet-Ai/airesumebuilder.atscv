@@ -7,7 +7,7 @@ providers, so **no AI API key ever ships inside the app**.
   used when the `OPENROUTER_API_KEY` Worker secret is set. The account
   was topped up $10, so free models allow **1,000 requests/day, 20/min**.
 - Fallback: **Workers AI** via the `AI` binding
-  (default model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`) on
+  (default model `@cf/meta/llama-3.1-8b-instruct-fast`) on
   OpenRouter 429/timeout/failure; then the app falls back to its
   offline ready-text bank.
 - App-side limits: free user = **1 AI use total**, then one rewarded
@@ -125,7 +125,7 @@ Set in `wrangler.toml` under `[vars]` (all optional, defaults shown):
 | ------------------------ | ------------------------------------------- |
 | `DAILY_LIMIT`            | `30`                                        |
 | `BURST_LIMIT_PER_MINUTE` | `10`                                        |
-| `WORKERS_AI_MODEL`       | `@cf/meta/llama-3.3-70b-instruct-fp8-fast`  |
+| `WORKERS_AI_MODEL`       | `@cf/meta/llama-3.1-8b-instruct-fast`  |
 | `OPENROUTER_MODEL`       | `openrouter/free`                           |
 
 Secret (primary provider key):
