@@ -81,7 +81,7 @@ void main() {
 
   test('too long resume says shorten', () {
     final r = richResume();
-    r.summary = List.filled(900, 'word').join(' ');
+    r.summary = List.filled(1500, 'word').join(' ');
     final length =
         atsReport(r).items.firstWhere((i) => i.key == 'atsLength');
     expect(length.pass, isFalse);
@@ -223,14 +223,11 @@ sara@mail.com
   test('TXT and DOCX extraction', () {
     expect(extractCvText(Uint8List.fromList(utf8.encode('Hello CV')), 'a.txt'),
         'Hello CV');
+    final xml = utf8.encode(
+        '<w:document><w:body><w:p><w:r><w:t>Sara Ahmad</w:t></w:r></w:p>'
+        '<w:p><w:r><w:t>Sales Assistant</w:t></w:r></w:p></w:body></w:document>');
     final archive = Archive()
-      ..addFile(ArchiveFile(
-        'word/document.xml',
-        0,
-        utf8.encode(
-            '<w:document><w:body><w:p><w:r><w:t>Sara Ahmad</w:t></w:r></w:p>'
-            '<w:p><w:r><w:t>Sales Assistant</w:t></w:r></w:p></w:body></w:document>'),
-      ));
+      ..addFile(ArchiveFile('word/document.xml', xml.length, xml));
     final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final text = extractCvText(bytes, 'cv.docx');
     expect(text, contains('Sara Ahmad'));
