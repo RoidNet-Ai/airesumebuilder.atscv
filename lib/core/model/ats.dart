@@ -1,4 +1,3 @@
-import 'content.dart';
 import 'resume.dart';
 
 /// One ATS checklist item. [key] is the pass text key; [fixKey] is the

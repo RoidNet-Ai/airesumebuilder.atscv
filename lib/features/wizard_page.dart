@@ -1289,7 +1289,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                     _snack('rewardedDone');
                   } else {
                     _snack('rewardedFail');
-                    if (mounted) showPaywall(context);
+                    showPaywall(context);
                   }
                 },
                 child: Container(
