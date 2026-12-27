@@ -113,13 +113,13 @@ tap_text "Start my resume"
 sleep 3
 shot 07-wizard-name
 if has_text "What is your full name?"; then pass "wizard step 1 name"; else fail "wizard name"; fi
-type_text "Sara%20Ahmad"
+type_text "Sara%sAhmad"
 key 111
 tap_text "Next" exact
 sleep 2
 shot 08-wizard-job
 adb shell input tap 540 1015; sleep 1
-type_text "Sales%20Assistant"
+type_text "Sales%sAssistant"
 key 111
 tap_text "Next" exact
 sleep 2
@@ -129,7 +129,7 @@ tap_text "Next" exact
 sleep 2
 shot 10-wizard-contact
 # email field is first text field: tap label area then type
-adb shell input tap 540 620; sleep 1
+adb shell input tap 540 745; sleep 1
 type_text "sara@mail.com"
 key 111
 tap_text "Next" exact
