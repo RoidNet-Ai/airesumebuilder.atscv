@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
 import 'ad_config.dart';
 import 'ads_init.dart';
 

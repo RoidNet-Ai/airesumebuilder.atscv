@@ -20,6 +20,8 @@ class BillingConfig {
   // paywall says so plainly. Create the project + products, then paste the
   // public SDK keys here (or pass --dart-define). Never borrow another
   // app's keys.
+  static const String _androidDefine = String.fromEnvironment('RC_ANDROID_KEY');
+  static const String _iosDefine = String.fromEnvironment('RC_IOS_KEY');
   static const String _androidBuiltIn = '';
   static const String _iosBuiltIn = '';
 
