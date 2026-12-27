@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_localizations/flutter_localizations.dart' as l10n;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,10 +21,10 @@ final _router = GoRouter(
       builder: (context, state, shell) => _Shell(shell: shell),
       branches: [
         StatefulShellBranch(routes: [
-          GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+          GoRoute(path: '/home', builder: (_, _) => const HomePage()),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
+          GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
         ]),
       ],
     ),
@@ -82,9 +83,9 @@ class _ResumeAppState extends ConsumerState<ResumeApp>
       locale: Locale(lang),
       supportedLocales: const [Locale('en'), Locale('ar')],
       localizationsDelegates: const [
-        l10n.GlobalMaterialLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
         l10n.GlobalWidgetsLocalizations.delegate,
-        l10n.GlobalCupertinoLocalizations.delegate,
+        cupertino.GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: _router,
       builder: (context, child) {

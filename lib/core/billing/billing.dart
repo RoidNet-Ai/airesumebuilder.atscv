@@ -10,7 +10,7 @@ import '../state/app_state.dart';
 /// RevenueCat public SDK keys. They ship in the app (see below); a build can
 /// still override them with `--dart-define=RC_ANDROID_KEY=goog_xxx`.
 /// Fail-closed: when RevenueCat init fails the free tier stays open and paid
-/// weeks stay locked for non-subscribers. A cached entitlement still unlocks.
+/// features stay locked for non-subscribers. A cached entitlement still unlocks.
 /// Billing failure must never unlock everything.
 class BillingConfig {
   BillingConfig._();

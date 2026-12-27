@@ -276,7 +276,7 @@ class AtsItem {
     required this.weight,
   });
 
-  /// Strings key prefix: '<key>' is the pass text, '<key>Fix' the fix text.
+  /// Strings key prefix: the key is the pass text, key+Fix is the fix text.
   final String key;
   final bool pass;
 
